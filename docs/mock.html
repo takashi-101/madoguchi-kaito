@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>窓口一次対応エージェント 画面モック（職員用）</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #fff; --ink: #23211d; --sub: #6f6a60;
+    --line: #e2dfd8; --accent: #2f5d3a;
+    --ok: #2f5d3a; --hand: #8a5a1e; --urgent: #7a2e2e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 16px; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    line-height: 1.75; font-size: 15px;
+  }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .lead { color: var(--sub); font-size: 13px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  textarea { width: 100%; min-height: 96px; font: inherit; padding: 8px 10px;
+             border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .samples button, .act {
+    font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer;
+  }
+  .act.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-size: 14px; padding: 6px 18px; }
+  .tag { display: inline-block; padding: 2px 12px; border-radius: 999px; color: #fff; font-size: 12.5px; font-weight: 700; }
+  .answer { border-left: 5px solid var(--ok); background: var(--bg); border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
+  .answer .id { font-size: 12px; color: var(--sub); }
+  .note { font-size: 12.5px; color: var(--sub); }
+  table.slip { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  table.slip th, table.slip td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  table.slip th { background: var(--bg); width: 9em; font-weight: 600; }
+  .log { font-size: 13px; }
+  .log b { font-size: 18px; }
+  .meter { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 6px 0 2px; }
+  .meter > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  .banner { background: #fff8e6; border: 1px solid #ecd9a8; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 14px; }
+  footer { color: var(--sub); font-size: 12px; margin-top: 18px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>窓口一次対応エージェント 画面モック（職員用）</h1>
+  <p class="lead">問い合わせを入れると、確かめて固定した標準回答の候補を出すか、人に渡すかを示します。候補は職員が当てはまりを確かめてから示します。標準回答にないものは、答えを作らずに人へ渡します。</p>
+  <div class="banner">これは画面の動きを見せるためのモックです。判定は簡単な言葉の照合で再現しており、実際のエージェントの判定部分は含みません。問い合わせ・標準回答・係の名前はすべて架空です。外部への送信はありません。</div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. 問い合わせ</h2>
+      <textarea id="q" placeholder="問い合わせの内容を入力（例：在学証明書はどこでもらえますか）"></textarea>
+      <div class="note">例を選ぶ：</div>
+      <div class="samples" id="samples"></div>
+      <button class="act primary" id="run">判定する</button>
+    </section>
+
+    <section class="card">
+      <h2>2. エージェントの判定</h2>
+      <div id="out" class="note">左で問い合わせを入れて「判定する」を押してください。</div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:14px">
+    <h2>3. 今日の記録</h2>
+    <div class="log" id="log"></div>
+    <div class="note">二次対応に回った割合を効果の指標として追います。標準回答がなかった問い合わせは、台帳で根拠と並べ、ばらつきを直してから標準回答に追加します。</div>
+  </section>
+
+  <footer>
+    設計の考え方・判断の分かれ目・前例は <a href="https://github.com/takashi-101/madoguchi-kaito/blob/main/docs/first-response-design.md">設計書</a>、標準回答をそろえるツールは <a href="../index.html">回答標準化ツール</a> を参照。
+  </footer>
+</main>
+<script>
+  // 架空の標準回答（台帳で根拠と並べ、ばらつきを直して固定したもの、という想定）
+  const ANSWERS = [
+    { id: "A-01", title: "在学証明書の受け取り", keys: ["在学証明"],
+      text: "在学証明書は、1階の証明書発行機で学生証をかざして発行できます。発行機の利用時間は平日9時から17時です。", desk: "教務係" },
+    { id: "A-02", title: "窓口の受付時間", keys: ["窓口の受付時間", "窓口は何時", "窓口は開いて"],
+      text: "窓口の受付時間は、平日の9時から17時です。土日祝日は閉まっています。", desk: "総務係" },
+    { id: "A-03", title: "落とし物", keys: ["落とし物", "忘れ物"],
+      text: "落とし物は、守衛室で1か月お預かりしています。受け取りの際は、名前と落とした場所・日時をお伝えください。", desk: "総務係" },
+    { id: "A-04", title: "学費の納入期限", keys: ["納入期限", "学費の納入", "授業料の納入", "学費はいつまで"],
+      text: "前期分の学費の納入期限は4月末日、後期分は10月末日です。振込用紙は登録住所に郵送しています。", desk: "会計係" },
+    { id: "A-05", title: "駐車場の利用", keys: ["駐車場", "車で行"],
+      text: "来訪者用の駐車場は正門横にあります。台数に限りがあるため、公共交通機関の利用をお願いしています。", desk: "総務係" }
+  ];
+  // すぐ人に渡す・事情で答えが変わる、の手がかり（モック用の簡単な照合）
+  const URGENT = ["苦情", "納得できない", "至急", "ひどい"];
+  const IDENTITY = ["私の申請", "進み具合", "どうなって", "本人", "審査結果"];
+  const EXCEPTION = ["過ぎ", "遅れ", "間に合わ", "例外", "特別に", "延長"];
+  const SAMPLES = [
+    "在学証明書はどこでもらえますか",
+    "学費の納入期限を過ぎてしまいました。どうすればいいですか",
+    "私の奨学金の申請は今どうなっていますか",
+    "研究室の見学はできますか",
+    "窓口の対応がひどい、納得できない",
+    "車で行ってもいいですか"
+  ];
+
+  let stats = { done: 0, hand: 0, noAnswer: [] };
+  const has = (q, words) => words.find(w => q.includes(w));
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function slip(q, reason, shown, desk, related) {
+    return `<table class="slip">
+      <tr><th>用件の要約</th><td>${esc(q.length > 60 ? q.slice(0, 60) + "…" : q)}</td></tr>
+      <tr><th>すでに案内したこと</th><td>${shown ? esc(shown) : "なし"}</td></tr>
+      <tr><th>渡した理由</th><td>${esc(reason)}</td></tr>
+      <tr><th>担当になりそうな係</th><td>${esc(desk || "総務係（振り分け）")}</td></tr>
+      ${related ? `<tr><th>関連する標準回答（職員向けの参考）</th><td>${esc(related)}</td></tr>` : ""}
+    </table>`;
+  }
+
+  function judge() {
+    const q = document.getElementById("q").value.trim();
+    const out = document.getElementById("out");
+    if (!q) { out.innerHTML = "問い合わせの内容を入れてください。"; return; }
+
+    const match = ANSWERS.find(a => has(q, a.keys));
+    let html;
+
+    if (has(q, URGENT)) {
+      stats.hand++;
+      html = `<span class="tag" style="background:var(--urgent)">すぐ人に渡す</span>
+        <p>苦情や急ぎの事情を含む問い合わせです。エージェントは答えず、すぐに職員へ渡します。</p>
+        ${slip(q, "苦情・緊急", "", match && match.desk)}`;
+    } else if (has(q, IDENTITY)) {
+      stats.hand++;
+      html = `<span class="tag" style="background:var(--hand)">人に渡す</span>
+        <p>個別の手続きの進み具合など、本人確認が要る問い合わせです。</p>
+        ${slip(q, "本人確認が要る", "", match && match.desk)}`;
+    } else if (match && has(q, EXCEPTION)) {
+      stats.hand++;
+      html = `<span class="tag" style="background:var(--hand)">人に渡す</span>
+        <p>期限を過ぎた・例外など、本人の事情で答えが変わる問い合わせです。標準回答は示さずに、職員へ渡します。</p>
+        ${slip(q, "本人の事情で答えが変わる（期限超過・例外など）", "", match.desk, `${match.id}「${match.title}」`)}`;
+    } else if (match) {
+      html = `<span class="tag" style="background:var(--ok)">標準回答の候補あり</span>
+        <p>確かめた標準回答の候補が見つかりました。問い合わせに当てはまるかを職員が確かめてから、文言を変えずにそのまま示します。</p>
+        <div class="answer"><div class="id">候補：標準回答 ${match.id}「${esc(match.title)}」／担当 ${esc(match.desk)}</div>${esc(match.text)}</div>
+        <button class="act primary" id="ok">当てはまる：この標準回答で答える</button>
+        <button class="act" id="ng">当てはまらない：人に渡す</button>`;
+      out.innerHTML = html;
+      document.getElementById("ok").onclick = () => {
+        stats.done++;
+        out.innerHTML = `<span class="tag" style="background:var(--ok)">一次対応で完結</span>
+          <p>標準回答 ${match.id}「${esc(match.title)}」をそのまま示しました。</p>`;
+        renderLog();
+      };
+      document.getElementById("ng").onclick = () => {
+        stats.hand++; stats.noAnswer.push(q);
+        out.innerHTML = `<span class="tag" style="background:var(--hand)">人に渡す（標準回答なし）</span>
+          <p>候補は当てはまりませんでした。答えを作らずに職員へ渡し、標準回答の追加候補として記録しました。</p>
+          ${slip(q, "標準回答がない", "", "")}`;
+        renderLog();
+      };
+      return;
+    } else {
+      stats.hand++;
+      stats.noAnswer.push(q);
+      html = `<span class="tag" style="background:var(--hand)">人に渡す（標準回答なし）</span>
+        <p>確かめた標準回答に当てはまるものがありません。エージェントは答えを作らず、職員へ渡します。この問い合わせは、標準回答の追加候補として記録しました。</p>
+        ${slip(q, "標準回答がない", "", "")}`;
+    }
+    out.innerHTML = html;
+    renderLog();
+  }
+
+  function renderLog() {
+    const total = stats.done + stats.hand;
+    const rate = total ? Math.round(stats.hand / total * 100) : 0;
+    document.getElementById("log").innerHTML = `
+      一次対応で完結 <b>${stats.done}</b> 件 ／ 二次対応へ <b>${stats.hand}</b> 件
+      <div class="meter"><div style="width:${rate}%;background:var(--hand)"></div></div>
+      <div class="note">二次対応に回った割合：${total ? rate + "%" : "—"}</div>
+      ${stats.noAnswer.length ? `<p class="note">標準回答の追加候補：${stats.noAnswer.map(esc).join("／")}</p>` : ""}`;
+  }
+
+  const box = document.getElementById("samples");
+  SAMPLES.forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = s;
+    b.onclick = () => { document.getElementById("q").value = s; judge(); };
+    box.appendChild(b);
+  });
+  document.getElementById("run").onclick = judge;
+  renderLog();
+</script>
+</body>
+</html>

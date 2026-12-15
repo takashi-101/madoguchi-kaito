@@ -17,6 +17,8 @@
 - このPCの中で動くAI（Ollama）があれば、選んだ原文だけを材料に回答の下書き候補を作れます。下書きの横に材料の原文を並べ、原文にない語句（金額・日付・窓口名・電話番号など）に印を付けます。下書きは候補で、確定するのは職員です。
 - 台帳を分類ごとの「窓口対応 標準回答集」としてA4で印刷できます。
 
+**次の段階（設計）**：そろえた標準回答を使い、窓口・電話の一次対応をAIエージェントに担わせるときの設計書と画面モックを [docs/first-response-design.md](docs/first-response-design.md) に置いています。AIは標準回答から選ぶだけにし、当てはまらないものは答えを作らずに人へ渡します（[画面モック](https://takashi-101.github.io/madoguchi-kaito/docs/mock.html)）。
+
 ## なぜ作ったか
 
 窓口の回答は、担当者によって割れることがあります。標準回答を1つに決め、根拠の原文と並べ、ばらつきを見つけて直す作業を、台帳と原文の検索で行うためのツールです。AIの答えは毎回揺らぐため、AIの下書きは候補にとどめ、確かめた回答を台帳に固定して使います。
@@ -205,6 +207,12 @@ npm test
 |---|---|---|---|
 | 生成AI・LLMの実装（RAG・エージェント・MCP） | 原文の該当箇所を根拠に回答を組み立てる（全文検索） | Coursera（認定：IBM）「Build RAG Applications: Get Started」2026年11月1日 | https://www.credly.com/badges/68c65890-a24d-4251-afe3-0dae3f03ed15 |
 | 生成AI・LLMの実装（RAG・エージェント・MCP） | AI（Ollama）による回答の下書き候補 | Coursera（認定：IBM）「Develop Generative AI Applications: Get Started」2026年11月1日 | https://www.credly.com/badges/b0634d1e-bbc1-4355-98eb-2094f43b8fee |
+| 生成AI・LLMの実装（RAG・エージェント・MCP） | 一次対応エージェントの判断の分かれ目と分岐の流れ（設計書） | Coursera（認定：IBM）「Agentic AI with LangChain and LangGraph」2026年11月2日 | https://www.credly.com/badges/bc08f1a5-df4d-4111-899f-46d43ebdd1ad |
+| 生成AI・LLMの実装（RAG・エージェント・MCP） | 標準回答から選ぶ一次対応の対話（設計書・画面モック） | Coursera（認定：IBM）「Chatbot Building Essentials with IBM watsonx Assistant (V2)」2026年11月11日 | https://www.credly.com/badges/1794d9d2-6919-467b-affe-96410c2590d7 |
+| 生成AIの業務活用 | 窓口・問い合わせ対応への生成AIの当てはめ方（設計書） | Coursera（認定：IBM）「Generative AI for Customer Support Specialization」2026年11月12日 | https://www.credly.com/badges/f0763dfa-b727-4b40-9da1-c9d511b055e4 |
+| 業務改革・AX推進（課題の整理から定着まで） | 標準回答を職員全員の確認で固定する進め方（設計書） | IBM SkillsBuild「Enterprise Design Thinking Practitioner」2026年2月4日 | https://www.credly.com/badges/e48a9c98-f7f7-4354-8520-f74492b3754b |
+| クラウドと閉域の基盤 | 電話で受ける場合の受け口として想定するコンタクトセンター（設計書。モックには含まない） | Amazon Web Services Training and Certification「AWS Knowledge: Amazon Connect AI Fundamentals - Training Badge」2025年11月19日 | https://www.credly.com/badges/c6cbd482-cdb8-47a5-86b9-1351d764c91e |
+| データ活用（Python・SQL・BI） | 電話で受ける場合の、二次対応に回った割合と渡した理由の集計（設計書。想定） | Amazon Web Services Training and Certification「AWS Knowledge: Amazon Connect Reporting & Analytics - Training Badge」2026年12月14日 | https://www.credly.com/badges/39a56446-9251-41a3-b46c-8cfd5c71d53b |
 | セキュリティ・ガバナンス | 外部への通信が起きないことを、画面の操作ごとにテストで確認（`test/helpers.js` で通信を記録し、`t10`・`t20`・`t30`・`t50` で0件を確認） | Amazon Web Services Training and Certification「AWS Knowledge: Security Champion - Training Badge」2025年11月10日 | https://www.credly.com/badges/ddab077d-58eb-4807-bec1-69e5c6aeb9a5 |
 
 「求められる力」の分け方は、[プロフィール](https://github.com/takashi-101) の「FDE・AXで求められる力と、その根拠」と同じです。
